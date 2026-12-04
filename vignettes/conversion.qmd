@@ -1,0 +1,28 @@
+```{r}
+library(rbibutils)
+```
+
+```{r}
+rbibutils::bibConvert(
+  "references/sleep1.nbib",
+  "references/sleep1.bib",
+  informat = "nbib",
+  outformat = "bibtex"
+)
+
+rbibutils::bibConvert(
+  "references/sleep2.nbib",
+  "references/sleep2.bib",
+  informat = "nbib",
+  outformat = "bibtex"
+)
+
+rbibutils::bibConvert(
+  "references/paternal1.nbib",
+  "references/paternal1.bib",
+  informat = "nbib",
+  outformat = "bibtex"
+)
+
+```
+
