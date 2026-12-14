@@ -9,7 +9,7 @@ bibliography:
   - references/sleep2.bib
 ---
 
-## Proposal 1
+## Proposal 1: Paternal Age and Maternal Morbidity
 
 Reference 1: [@Wiener-Megnazi2012]
 
@@ -35,7 +35,7 @@ The outcome is maternal morbidity, defined as a binary variable, with value 1 if
 
 Confounders include but are not limited to mother's age, race/ethnicity, education, number of previous births, BMI, smoking, pre-existing conditions, if its twins or more, and socioeconomic status. Paternal confounders can also include the above. Most of these are subject-matter knowledge.
 
-## Proposal 2
+## Proposal 2: Sleep and Blood Pressure
 
 Reference 1: [@Ogugu2022]
 

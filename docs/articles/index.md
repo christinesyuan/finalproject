@@ -2,7 +2,7 @@
 
 ### All vignettes
 
-- [Instructions for BST260 projects,
-  2026](https://christinesyuan.github.io/finalproject/articles/instructions.md):
-- [Stubs for BST260 projects,
-  2026](https://christinesyuan.github.io/finalproject/articles/stubs.md):
+- [UNKNOWN
+  TITLE](https://christinesyuan.github.io/finalproject/articles/conversion.md):
+- [Proposals for the BST260 Teaching Team, Fall
+  2026](https://christinesyuan.github.io/finalproject/articles/proposal.md):
