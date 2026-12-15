@@ -17,3 +17,4 @@ URL: https://christinesyuan.github.io/finalproject/, https://github.com/christin
 BugReports: https://github.com/christinesyuan/finalproject/issues
 Config/roxygen2/version: 8.1.1
 Roxygen: list(markdown=TRUE)
+LazyData: true

@@ -1,6 +1,6 @@
 # Proposals for the BST260 Teaching Team, Fall 2026
 
-## Proposal 1
+## Proposal 1: Paternal Age and Maternal Morbidity
 
 Reference 1: ([Wiener-Megnazi, Auslender, and Dirnfeld
 2012](#ref-Wiener-Megnazi2012))
@@ -44,7 +44,7 @@ conditions, if its twins or more, and socioeconomic status. Paternal
 confounders can also include the above. Most of these are subject-matter
 knowledge.
 
-## Proposal 2
+## Proposal 2: Sleep and Blood Pressure
 
 Reference 1: ([Ogugu et al. 2022](#ref-Ogugu2022))
 

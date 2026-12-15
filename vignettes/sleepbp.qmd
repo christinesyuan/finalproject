@@ -1,0 +1,127 @@
+---
+title: "How Sleep Affects Blood Pressure, NHANES"
+author: "Christine Yuan"
+date: 2026-12-14
+bibliography:
+  - references/sleep1.bib
+  - references/sleep2.bib
+format:
+  html:
+    code-fold: true
+---
+
+# Abstract
+
+Hours of sleep is often underlooked when it comes to blood pressure in a medical setting, although some existing literature suggest a significant association between the two. We use the National Health and Nutrition Examination Survey (NHANES) to investigate this potential link in United States adults over the age of 20. We discover that when treating systolic blood pressure as a continuous variable, hours of sleep did not have a statistically significant relationship, even when accounting for other covariates and confounders. However, there was proof of a non-linear relationship between sleep and blood pressure, which encouraged us to approach our question using an ordinal categorical model. Here, we did find a protective effect of sleep(β = -0.047, p = 0.0177), where each additional hour of sleep resulted in approximately 0.954 times odds of being in a higher blood pressure category. Further investigations should take this non-linear effect into account and explore flexible modeling approaches as well as more concentrated samples across age and socioeconomic statuses. 
+
+# Background 
+
+According to Ogugu et al., hypertension (high blood pressure) affects almost half of all US adults, but only 20.6% of those affected achieved blood pressure control in 2015-2018. We often think of changes in weight, diet, and physical activity to address blood pressure, but not sleep. Previous literature have found associations between sleep duration and blood pressure; the biological mechanisms involved include "disturbed autonomic balance, hormonal imbalances, increased adiposity and metabolic dysfunction, and disrupted circadian rhythmicity" (Makarem et al.). The National Health and Nutrition Examination Survey (NHANES) provides a nationally representative sample with standardized blood pressure measurements and self-reported sleep habits, allowing us to examine this link and its surrounding variables.
+
+# Data Provenance
+
+Our data is obtained from the NHANES package in R, but is also available within this package. We select our variables, including our input and output (sleep hours and systolic blood pressure), as well as an array of potential confounders. These include but are not limited to age, sex, race, BMI, and proxies for socioeconomic status. We also filter our data to include only adults to maintain a consistent cohort. Using the American Heart Association and American College of Cardiology guidelines, we also create a new categorical variable titled 'BPCategory' to sort our observations into the categories of normal, elevated, Stage 1 hypertension and Stage 2 hypertension.
+
+```{r, warning = FALSE}
+# Packages
+library(NHANES)
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+library(MASS)
+
+# Selecting Variables
+sleepdata <- NHANES %>% dplyr::select(ID, SurveyYr, BPSysAve, SleepHrsNight, Age, Sex, Race1, Education, Poverty, BMI, Diabetes, PhysActive, Smoke100, SleepTrouble, HealthGen) %>% filter(Age >= 18) 
+
+# Creation of BLood Pressure Category
+sleepdata$BPCategory <- cut(sleepdata$BPSysAve, breaks = c(-Inf, 120, 130, 140, Inf), labels = c("Normal", "Elevated", "Stage 1", "Stage 2"), right = FALSE, ordered_result = TRUE)
+```
+
+# Data Exploration 
+
+First, let's look at our primary outcome. There is a very minute amount of missingness (0.2%), so there is little cause for concern. Our data appears approximately normal, with a bell-shaped curve, with a mean of approximately 6.9 hours and a median of 7 hours. 
+
+```{r, warning = FALSE}
+summary(sleepdata$SleepHrsNight)
+
+ggplot(sleepdata, aes(x = SleepHrsNight)) + geom_histogram(binwidth = 1, fill = "darkblue", color = "white") + labs(title = "Distribution of Nightly Sleep Duration", x = "Hours of Sleep", y = "Number of Individuals") + theme_minimal()
+```
+
+For systolic blood pressure, our missing data is slightly higher at 3.7%. The distribution of blood pressure has a slight right skew and a mean of 120.7. 
+
+```{r, warning = FALSE}
+summary(sleepdata$BPSysAve)
+
+ggplot(sleepdata, aes(x = BPSysAve)) + geom_histogram(binwidth = 5, fill = "pink", color = "white") + labs(title = "Distribution of Systolic Blood Pressure", x = "Systolic Blood Pressure (mmHg)", y = "Number of Individuals") + theme_minimal()
+```
+
+Visually, our LOESS curve stays relatively flat, with a very slight decrease in blood pressure as sleep hours increases. 
+
+```{r, warning = FALSE}
+ggplot(sleepdata, aes(x = SleepHrsNight, y = BPSysAve)) + geom_jitter(alpha = 0.15, width = 0.15, height = 0.5) + geom_smooth(method = "loess", color = "red", se = TRUE) + labs(title = "Sleep Duration and Systolic Blood Pressure", x = "Hours of Sleep", y = "Systolic Blood Pressure (mmHg)") + theme_minimal()
+```
+
+We should also examine how blood pressure changes with two big confounders, age and sex. Comparing the female and male curve, it appears that the potential effect of sleep hours on systolic blood pressure varies between the two, suggesting that including sex in our model is a necessary choice. For males, it seems that blood pressure abruptly drops off as you near 10-12 hours of sleep. For females, it seems that there is a local minimum around 7.5 hours of sleep, with a raise in blood pressure with very little hours of sleep or a lot of sleep. However, we should also be careful reading into this because our sample sizes shrink towards the ends, as shown by the widening confidence intervals. As for age, as expected, average blood pressure rises as an individual grows older.
+
+```{r, warning = FALSE}
+ggplot(sleepdata, aes(x = SleepHrsNight, y = BPSysAve, color = Sex)) + geom_smooth(method = "loess") + labs(title = "Sleep Duration and Blood Pressure by Sex", x = "Hours of Sleep", y = "Systolic Blood Pressure (mmHg)", color = "Sex") + theme_minimal()
+
+ggplot(sleepdata, aes(x = Age, y = BPSysAve)) + geom_point(alpha = 0.2) + geom_smooth(method = "loess", color = "red") + labs(title = "Age and Systolic Blood Pressure", x = "Age (years)", y = "Systolic Blood Pressure (mmHg)") + theme_minimal()
+```
+
+
+Most of our potential confounders have less than 5% missing data, which is good! However, poverty level has a higher missingness rate of 7.63%. As a proxy for socioeconomic status, poverty should be examined with additional caution, as excluding individuals with missing values could reduce our sample size and potentially introduce bias if the missingness is related to our outcome and input. 
+
+```{r}
+missingdata <- sleepdata %>% summarise(across(c(Age, Sex, Race1, Education, Poverty, BMI, Diabetes, PhysActive, Smoke100), ~ mean(is.na(.)) * 100)) %>% pivot_longer(cols = everything(), names_to = "Variable", values_to = "Percent_Missing") %>% arrange(desc(Percent_Missing))
+missingdata
+```
+
+
+# Analysis
+
+We can start with a basic linear model regressing average systolic blood pressure on hours of sleep per night with our desired covariates and confounders After adjusting for these variables, hours of sleep per night was not statistically significant (β = -0.244, p = 0.111). However, several of our other covariates were statistically significant. Age had a positive association with systolic blood pressure (β = 0.426, p < 0.001), suggesting that for an increase of one year in age, systolic blood pressure rose by approximately 0.43 mmHg, holding all other variables constant. Male participants also had higher average systolic blood pressure than female participants, with an estimated difference of approximately 4.03 mmHg (p < 0.001).
+
+```{r}
+fullmodel <- lm(data = sleepdata, BPSysAve ~ SleepHrsNight + Age + Sex + Race1 + Education + Poverty + BMI + Diabetes + PhysActive + Smoke100 + SleepTrouble + HealthGen)
+summary(fullmodel)
+```
+We can next investigate if sex modifies the relationship between sleep duration and systolic blood pressure by adding an interaction term between hours of sleep and sex. The interaction term was not statistically significant (β = -0.0053, p = 0.986), suggesting that there is no evidence of a difference in the association between sleep duration and systolic blood pressure between males and females. The interaction model provides little evidence that the relationship between sleep duration and systolic blood pressure varies by sex. 
+
+```{r}
+interactionmodel <- lm(BPSysAve ~ SleepHrsNight * Sex + Age + Race1 + Education + Poverty + BMI + Diabetes + PhysActive + Smoke100 + SleepTrouble + HealthGen, data = sleepdata)
+summary(interactionmodel)
+```
+We should also consider if the relationship between sleep duration and systolic blood pressure is nonlinear by adding a quadratic term for hours of sleep. The quadratic term was statistically significant (β = -0.150, p = 0.025), suggesting the relationship between sleep duration and systolic blood pressure may not follow a strictly linear pattern.
+
+```{r}
+quadraticmodel <- lm(data = sleepdata, BPSysAve ~ SleepHrsNight + I(SleepHrsNight^2) + Sex + Age + Race1 + Education + Poverty + BMI + Diabetes + PhysActive + Smoke100 + SleepTrouble + HealthGen)
+summary(quadraticmodel)
+```
+Our models can be compared using metrics such as AIC, BIC, adjusted R-squared, and ANOVAs, and show no major difference from each other. The quadratic model and full model perform better than the model with the interaction term, suggesting the addition of an interaction term did not significantly explain more of the unexplained variance. However, when comparing the full model and quadratic model, the ANOVA results indicate that the quadratic model provides a statistically significant improvement in fit, suggesting that the quadratic term contributes significantly to explanation of the unexplained variance. This suggests evidence of a nonlinear association between sleep duration and systolic blood pressure. 
+
+```{r}
+models <- list("Full Model" = fullmodel, "Interaction Model" = interactionmodel, "Quadratic Model" = quadraticmodel)
+modelcomparison <- data.frame(Model = names(models), AIC = sapply(models, AIC), BIC = sapply(models, BIC), Adjusted_R2 = sapply(models, function(x) summary(x)$adj.r.squared), R2 = sapply(models, function(x) summary(x)$r.squared), Residual_SE = sapply(models, function(x) summary(x)$sigma))
+modelcomparison
+
+anova(fullmodel, interactionmodel)
+anova(fullmodel, quadraticmodel)
+```
+
+
+We can also fit an ordinal categorical model. Using guidelines from the AHA and ACC, we have four categories for blood pressure: healthy, elevated, Stage 1 hypertension, and Stage 2 hypertension. The benefit of sorting blood pressure into ordinal categories is that it can improve interpretation of blood pressure. We can relate the odds of being in one category to another, rather than using blood pressure units (mmhg) as a reference point, which may be confusing if you are not an expert. The coefficient for nightly sleep duration was negative and statistically significant (β = -0.047, p = 0.0177). The odds ratio of 0.954 suggests that each additional hour of sleep is associated with approximately 0.954 times odds of being in a higher blood pressure category, adjusting for the other covariates. This is a protective effect, and does not reflect our results above, suggesting categorizing blood pressure changed the results of our analysis. This does not mean our above results are invalid, nor does it mean these results are what we should base our findings off of. 
+
+```{r, warning = FALSE}
+ordinalmodel <- polr(BPCategory ~ SleepHrsNight + Age + Sex + Race1 + Education + Poverty + BMI + Diabetes + PhysActive + Smoke100 + SleepTrouble + HealthGen, data = sleepdata, Hess = TRUE, na.action = na.omit)
+results <- coef(summary(ordinalmodel))
+p_values <- 2 * pnorm(abs(results[, "t value"]), lower.tail = FALSE)
+cbind(results, "p value" = p_values, "exp" = exp(coef(ordinalmodel)))
+```
+
+# Conclusion 
+
+In our linear regression models, hours of sleep per night does not seem to have a significant association with systolic blood pressure. We did find evidence that there is a non-linear relationship between these two, but more importantly, factors outside of sleep, such as age, sex, race, socioeconomic status, and BMI, seem to have a stronger influence on blood pressure. However, when we treat systolic blood pressure as a categorical ordinal variable, following suggestions from the American Heart Association and American College of Cardiology, we discover a significant association. Sleep appears to have a protective effect against hypertension, while retaining the significance of our other covariates. I would encourage further research to approach blood pressure as a categorical variable, and even sleep as a categorical variable as well. 
+
+
+

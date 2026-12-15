@@ -2,3 +2,24 @@ url: https://christinesyuan.github.io/finalproject/
 template:
   bootstrap: 5
 
+articles:
+- title: Analysis
+  navbar: Analysis
+  contents:
+  - agemorbidity
+  - sleepbp
+- title: Documents
+  navbar: Documents
+  contents:
+  - proposal
+
+reference:
+- title: NHANES
+  desc: More details found inside.
+  contents:
+  - NHANES
+- title: NCHS Natality
+  desc: More details found inside.
+  contents:
+  - NCHSNatality
+
