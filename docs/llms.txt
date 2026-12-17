@@ -3,6 +3,8 @@
 Welcome to my BST260 Final Project! This website presents two analyses
 run on two data sets.
 
+------------------------------------------------------------------------
+
 National Center for Health Statistics Natality: [This
 project](https://christinesyuan.github.io/finalproject/articles/agemorbidity.html)
 investigates the relationship between paternal age and maternal
@@ -16,6 +18,8 @@ older ages.
 ![Maternal Age, Paternal Age, Maternal Morbidity](images/nchs1.png)
 
 Maternal Age, Paternal Age, Maternal Morbidity
+
+------------------------------------------------------------------------
 
 National Health and Nutrition Examination Survey (NHANES): [This
 project](https://christinesyuan.github.io/finalproject/articles/sleepbp.html)
@@ -32,6 +36,8 @@ able to capture the non-linear relationship.
 ![Sleep Duration and Systolic Blood Pressure](images/nhanes1.png)
 
 Sleep Duration and Systolic Blood Pressure
+
+------------------------------------------------------------------------
 
 AI Use Statement: Generative AI tools were only used for minor coding
 assistance, such as identifying R functions to help recode variables.
