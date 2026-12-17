@@ -4,8 +4,8 @@
 
 - [Does Paternal Age Increase Maternal
   Morbidity?](https://christinesyuan.github.io/finalproject/articles/agemorbidity.md):
-- [How Sleep Affects Blood Pressure,
-  NHANES](https://christinesyuan.github.io/finalproject/articles/sleepbp.md):
+- [How does sleep affect blood
+  pressure?](https://christinesyuan.github.io/finalproject/articles/sleepbp.md):
 
 ### Documents
 

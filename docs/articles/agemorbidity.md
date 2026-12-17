@@ -479,9 +479,9 @@ vif(model2)
 
 We should also examine if the father’s age has a non-linear relationship
 with morbidity. The linear paternal age coefficient remains negative (β
-= −0.0342, \$ p \< 4.93 \* 10^-11\$), while the quadratic coefficient
-was positive (β = 0.000392, \$ p \< 4.7 \* 10^-8 \$), which suggests a
-U-shaped relationship. Running an ANOVA reveals that the quadratic term
+= −0.0342, p \< 4.93 \* 10^-11), while the quadratic coefficient was
+positive (β = 0.000392, p \< 4.7 \* 10^-8), which suggests a U-shaped
+relationship. Running an ANOVA reveals that the quadratic term
 significantly improves model fit, and suggests a non-linear relationship
 between father’s age and maternal morbidity. Our results above remain
 consistent though, as father’s age still contains a slight protective

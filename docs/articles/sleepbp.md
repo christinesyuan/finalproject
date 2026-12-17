@@ -1,4 +1,4 @@
-# How Sleep Affects Blood Pressure, NHANES
+# How does sleep affect blood pressure?
 
 ## Abstract
 
