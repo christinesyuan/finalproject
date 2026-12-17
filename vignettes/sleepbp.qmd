@@ -1,5 +1,5 @@
 ---
-title: "How Sleep Affects Blood Pressure, NHANES"
+title: "How does sleep affect blood pressure?"
 author: "Christine Yuan"
 date: 2026-12-14
 bibliography:
@@ -16,7 +16,7 @@ Hours of sleep is often underlooked when it comes to blood pressure in a medical
 
 # Background 
 
-According to Ogugu et al., hypertension (high blood pressure) affects almost half of all US adults, but only 20.6% of those affected achieved blood pressure control in 2015-2018. We often think of changes in weight, diet, and physical activity to address blood pressure, but not sleep. Previous literature have found associations between sleep duration and blood pressure; the biological mechanisms involved include "disturbed autonomic balance, hormonal imbalances, increased adiposity and metabolic dysfunction, and disrupted circadian rhythmicity" (Makarem et al.). The National Health and Nutrition Examination Survey (NHANES) provides a nationally representative sample with standardized blood pressure measurements and self-reported sleep habits, allowing us to examine this link and its surrounding variables.
+According to @Ogugu2022, hypertension (high blood pressure) affects almost half of all US adults, but only 20.6% of those affected achieved blood pressure control in 2015-2018. We often think of changes in weight, diet, and physical activity to address blood pressure, but not sleep. Previous literature have found associations between sleep duration and blood pressure; the biological mechanisms involved include "disturbed autonomic balance, hormonal imbalances, increased adiposity and metabolic dysfunction, and disrupted circadian rhythmicity" [@Makarem2019]. The National Health and Nutrition Examination Survey (NHANES) provides a nationally representative sample with standardized blood pressure measurements and self-reported sleep habits, allowing us to examine this link and its surrounding variables.
 
 # Data Provenance
 
@@ -109,7 +109,6 @@ anova(fullmodel, interactionmodel)
 anova(fullmodel, quadraticmodel)
 ```
 
-
 We can also fit an ordinal categorical model. Using guidelines from the AHA and ACC, we have four categories for blood pressure: healthy, elevated, Stage 1 hypertension, and Stage 2 hypertension. The benefit of sorting blood pressure into ordinal categories is that it can improve interpretation of blood pressure. We can relate the odds of being in one category to another, rather than using blood pressure units (mmhg) as a reference point, which may be confusing if you are not an expert. The coefficient for nightly sleep duration was negative and statistically significant (β = -0.047, p = 0.0177). The odds ratio of 0.954 suggests that each additional hour of sleep is associated with approximately 0.954 times odds of being in a higher blood pressure category, adjusting for the other covariates. This is a protective effect, and does not reflect our results above, suggesting categorizing blood pressure changed the results of our analysis. This does not mean our above results are invalid, nor does it mean these results are what we should base our findings off of. 
 
 ```{r, warning = FALSE}
@@ -119,9 +118,12 @@ p_values <- 2 * pnorm(abs(results[, "t value"]), lower.tail = FALSE)
 cbind(results, "p value" = p_values, "exp" = exp(coef(ordinalmodel)))
 ```
 
-# Conclusion 
+# Limitations
 
-In our linear regression models, hours of sleep per night does not seem to have a significant association with systolic blood pressure. We did find evidence that there is a non-linear relationship between these two, but more importantly, factors outside of sleep, such as age, sex, race, socioeconomic status, and BMI, seem to have a stronger influence on blood pressure. However, when we treat systolic blood pressure as a categorical ordinal variable, following suggestions from the American Heart Association and American College of Cardiology, we discover a significant association. Sleep appears to have a protective effect against hypertension, while retaining the significance of our other covariates. I would encourage further research to approach blood pressure as a categorical variable, and even sleep as a categorical variable as well. 
+This study contains several limitations. First, sleep duration was self-reported, which may result in reporting bias. Additionally, although our percentage of missing data is low for some variables, we may have bias in our estimates because we only used complete cases. One of the caveats of turning a continuous variable into a categorical variable, like we did with blood pressure, is that we lose information. However, the categorical variable captures the non-linear relationship more appropriately and allows ease of interpretation.
 
+# Conclusions 
 
+In our linear regression models, hours of sleep per night does not seem to have a significant association with systolic blood pressure. We did find evidence that there is a non-linear relationship between these two, but more importantly, factors outside of sleep, such as age, sex, race, socioeconomic status, and BMI, seem to have a stronger influence on blood pressure. However, when we treat systolic blood pressure as a categorical ordinal variable, following suggestions from the American Heart Association and American College of Cardiology, we discover a significant association. Sleep appears to have a protective effect against hypertension, while retaining the significance of our other covariates. 
 
+Future research should further investigate the relationship between sleep duration and blood pressure using longitudinal data to navigate individual effects. Researchers could also turn sleep hours into categorical data and use more flexible models, such as splines and generalize additive models, to capture potential non-linear associations. Finally, examining differences across demographic and socioeconomic groups (as indicated by our significant covariates for race and socioeconomic proxies) may provide insight as to how the effect of sleep hours varies between population subgroups. 

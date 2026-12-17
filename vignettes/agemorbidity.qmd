@@ -1,7 +1,164 @@
 ---
-title: "agemorbidity"
-format: html
+title: "Does Paternal Age Increase Maternal Morbidity?"
+author: "Christine Yuan"
+date: 2026-12-14
+bibliography:
+  - references/paternal1.bib
+  - references/paternal2.bib
+format:
+  html:
+    code-fold: true
 ---
+
+# Abstract
+
+Paternal age and its effects on pregnancy outcomes is not often studied. We seek to evaluate the effects of increasing paternal age on maternal morbidity, defined as the occurrence of at least one of five complications, including maternal transfusion, severe perineal laceration, uterine rupture, unplanned hysterectomy, or intensive care unit admission. We use the 2025 National Center for Health Statistics Natality data to examine this relationship. Using logistic regression and accounting for maternal and paternal demographic, socioeconomic, and health characteristics, we find that although the unadjusted model shows a harmful association of increasing paternal age, the association becomes protective after adjusting for potential confounders. We also find evidence of a nonlinear, U-shaped relationship, with the odds of maternal morbidity decreasing at younger paternal ages before increasing at older ages. These findings suggest that the relationship between paternal age and maternal morbidity is complex and may be influenced by other parental characteristics, hypothesized to be socioeconomic status that comes with increasing age. Since our findings contradict some existing literature, I suggest researchers form their own inferences and account for variables we were unable to truly account for, such as income. 
+
+# Background
+
+The average age of first-time parents is increasing. We often look to maternal age for reproductive and pregnancy outcomes. But what about the father? While the effects of advanced maternal age on fertility and pregnancy complications have been extensively studied, paternal age has received comparatively less attention [@Wiener-Megnazi2012]. However, some studies suggest paternal age may also influence maternal health. In a large US population-based cohort study, @Khandwalak4372 found that advanced paternal age was associated with increased odds of gestational diabetes, as well as several adverse natality outcomes. These findings motivate further investigation into the relationship between paternal age and maternal morbidity, especially given the limited research on paternal contributions to maternal health outcomes.
+
+# Data Provenance
+
+The full data set is available in the [National Vital Statistics System: Birth Data](https://www.cdc.gov/nchs/nvss/births.htm) website, which includes United States birth data for each year. Also available is a [data dictionary](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/DVS/natality/UserGuide2025.pdf). For this project, the data is obtained from 2025 in a txt file. This txt file was then converted to parquet, and our desired columns of variables were chosen, before being converted to rda, for storage purposes. 
+
+Our response variable is maternal morbidity, which is defined as if the mother experienced maternal transfusion, third or fourth-degree perineal laceration, ruptured uterus, unplanned hysterectomy, and admission to an intensive care unit. We create our response variable as a binary variable, 1 if any of the above are true, and 0 otherwise. Our primary explanatory variable is paternal age, coded in two ways. FAGECOMB is the continuous option, from 09 to 98, and 99 as unknown. FAGEREC11 is the ages recoded into decades. To be able to achieve valid inference approaching father's age, we replace 99 with NA in a new variable called "FatherAge". 
+
+We had to recode the rest of the variables as well, including maternal age, maternal race, maternal education, maternal BMI, maternal smoking, pre-pregnancy diabetes, pre-pregnancy hypertension, previous preterm birth, maternal WIC, and paternal education and race. A few of these variables had too many levels and would result in too large of a model, so we had to condense some categories, such as education. Many of these variables were simply factored so we could run logistic regression on it. Additionally, many numeric variables would have an arbitrary number such as 99 represent unknown values, so we had to replace those with their own category or with NA. 
+
+```{r, warning = FALSE}
+# Packages
+library(NHANES)
+library(dplyr)
+library(ggplot2)
+library(tidyr)
+library(MASS)
+library(finalproject)
+library(car)
+
+# Reading Data
+data("NCHSNatality", package = "finalproject")
+
+# Recoding Variables
+
+NCHSNatality <- NCHSNatality %>% 
+  mutate(
+    Morbidity = ifelse(if_any(c(MM_MTR, MM_PLAC, MM_RUPT, MM_UHYST, MM_AICU), ~ .x == "Y"), 1, 0), 
+    FatherAge = ifelse(FAGECOMB == 99, NA, FAGECOMB), 
+    MaternalAgeGroup = case_when(MAGER < 20 ~ "<20", MAGER < 30 ~ "20-29", MAGER < 35 ~ "30-34", MAGER < 40 ~ "35-39", MAGER < 50 ~ "40-49", MAGER == 50 ~ "50+", TRUE ~ NA_character_),
+    MaternalRace = factor(MRACEHISP, levels = 1:8, labels = c("White", "Black", "AIAN", "Asian", "NHOPI", "Multiracial", "Hispanic", "Unknown")),
+    MaternalEducation = factor(case_when(MEDUC %in% 1:3 ~ "High school or less", MEDUC %in% 4:5 ~ "Some college or Associate", MEDUC == 6 ~ "Bachelor's", MEDUC %in% 7:8 ~ "Graduate/Professional", MEDUC == 9 | is.na(MEDUC) ~ "Unknown", TRUE ~ NA_character_)),
+    MaternalBMI = ifelse(BMI == 99.9, NA, BMI),
+    MaternalSmoking = factor(CIG_REC),
+    PPDiabetes = factor(RF_PDIAB),
+    PPHypertension = factor(RF_PHYPE),
+    PreviousPretermBirth = factor(RF_PPTERM),
+    PaternalEducation = factor(case_when(FEDUC %in% 1:3 ~ "High school or less", FEDUC %in% 4:5 ~ "Some college or Associate", FEDUC == 6 ~ "Bachelor's", FEDUC %in% 7:8 ~ "Graduate/Professional", FEDUC == 9 | is.na(FEDUC) ~ "Unknown", TRUE ~ NA_character_)),
+    FatherRace = factor(FRACEHISP, levels = 1:8, labels = c("White", "Black", "AIAN", "Asian", "NHOPI", "Multiracial", "Hispanic", "Unknown")),
+    MaternalWIC = factor(WIC))
+
+NCHSNatality$MaternalSmoking[NCHSNatality$MaternalSmoking == "U"] <- NA
+NCHSNatality$PPDiabetes[NCHSNatality$PPDiabetes == "U"] <- NA
+NCHSNatality$PPHypertension[NCHSNatality$PPHypertension == "U"] <- NA
+NCHSNatality$PreviousPretermBirth[NCHSNatality$PreviousPretermBirth == "U"] <- NA
+NCHSNatality$MaternalWIC[NCHSNatality$MaternalWIC == "U"] <- NA
+
+
+```
+
+# Data Exploration
+
+First, let's look at missing data in every variable. Father's age seems to have the highest missingness at 9.3%. We could create a category for unknown age, but for now, I want to preserve the continuous integrity of the paternal age category. The rest of the data has very little percent missingness, which suggests we are not in need of imputation and can draw valid inferences. 
+
+```{r}
+colMeans(is.na(NCHSNatality[, 21:33]))
+```
+
+Let's examine the distribution of paternal age. Our data appears approximately normal with a slight left skew, and a median and mean of roughly 32 years old. We have a few outliers, considering how our minimum age is 9 and maximum is 98; sensitivity analyses can be done later to warrant their removal. We also have roughly 10% of our data as missing. 
+
+```{r}
+summary(NCHSNatality$FatherAge)
+ggplot(NCHSNatality, aes(x = FatherAge)) + geom_histogram(binwidth = 5, fill = "darkslategray3", color = "white", na.rm = TRUE) + labs(title = "Distribution of Paternal Age", x = "Father's Age", y = "Number of Births") + theme_minimal()
+```
+As for maternal morbidity, only approximately 1.56% of mothers experienced a morbidity-categorized event. We may have class imbalance in our models that we use as a result. We should also analyze if certain morbidity events are more likely as paternal age increases.
+
+```{r}
+table(NCHSNatality$Morbidity) / nrow(NCHSNatality)
+```
+
+Visually, it appears that paternal age does not differ by maternal morbidity; they look phenomenally similar. Additionally, when we look at how maternal morbidity rate differs among paternal age groups, we see they are also very similar, except for a increase in the 60+ category. However, we cannot conclude anything thus far as there are very obvious confounders, like the average mother's age increasing as father's age increases.
+
+```{r}
+ggplot(NCHSNatality, aes(x = factor(Morbidity), y = FatherAge)) + geom_boxplot(fill = "darkcyan", na.rm = TRUE) + labs(title = "Paternal Age by Maternal Morbidity", x = "Maternal Morbidity", y = "Father's Age") + theme_minimal()
+
+NCHSNatality %>% filter(!is.na(FatherAge), !is.na(Morbidity)) %>%mutate(FatherAgeGroup = cut(FatherAge, breaks = c(0, 20, 30, 40, 50, 60, Inf), labels = c("<20", "20-29", "30-39", "40-49", "50-59", "60+"), right = FALSE)) %>% group_by(FatherAgeGroup) %>% summarise(MorbidityRate = mean(Morbidity), n = n(), .groups = "drop") %>% ggplot(aes(x = FatherAgeGroup, y = MorbidityRate)) + geom_col(fill = "darkcyan") + labs(title = "Maternal Morbidity Rate by Paternal Age", x = "Paternal Age Group", y = "Proportion with Maternal Morbidity") + theme_minimal()
+```
+
+Let's also examine maternal age. An issue here is the MAGER varible has individual years for every age except for if the mother is 50 and over, in which they are lumped together in one category. This makes examining mother's age as a continuous variable impossible, and we'd be committing serious statistical error if we did. Thus, we have to recode mother's age into a categorical form. 
+
+A majority of the mothers are in the 20-29 age category and decreasing as age increases. 
+
+```{r}
+ggplot(NCHSNatality, aes(x = MaternalAgeGroup)) + geom_bar(fill = "deeppink4") + labs(title = "Distribution of Maternal Age Groups", x = "Maternal Age Group", y = "Number of Births") + theme_minimal()
+```
+
+With maternal age, all age groups retain a similar rate of maternal morbidity, except for the 50+ category, much like our paternal data. 
+
+```{r}
+NCHSNatality %>% group_by(MaternalAgeGroup) %>% summarise(MorbidityRate = mean(Morbidity), n = n(), .groups = "drop") %>% ggplot(aes(x = MaternalAgeGroup, y = MorbidityRate)) + geom_col(fill = "hotpink4") + labs(title = "Maternal Morbidity Rate by Mother's Age", x = "Mother's Age Group", y = "Proportion with Maternal Morbidity") + theme_minimal()
+```
+
+Here, we can examine both paternal and maternal age at once. The biggest difference between our lines tend to rely on the tails, but it is not definitive whether or not we a large enough sample size towards the ends. Maternal morbidity seems to decrease in most age groups as paternal age increases; except for the 25-34 age group, which increases sharply.
+
+```{r, warning = FALSE}
+NCHSNatality %>% mutate(MaternalAgeGroup = cut(MAGER, breaks = c(0, 25, 35, 45, Inf), labels = c("<25", "25-34", "35-44", "45+"), right = FALSE)) %>% group_by(FatherAge, MaternalAgeGroup) %>% summarise(MorbidityRate = mean(Morbidity), n = n(), .groups = "drop") %>% ggplot(aes(x = FatherAge, y = MorbidityRate, color = MaternalAgeGroup)) + geom_smooth(method = "loess", se = TRUE) + labs(title = "Paternal Age and Maternal Morbidity by Maternal Age", x = "Paternal Age", y = "Maternal Morbidity Rate", color = "Maternal Age Group") + theme_minimal()
+```
+
+# Analysis
+
+Let's start by examining the relationship between paternal age and maternal morbidity without adjusting for other variables, using paternal age as a continuous variable. We see that without adjusting for anything, father's age significantly affects maternal morbidity (β = 0.003, p < 0.00001).An additional year of paternal age is associated with a 0.3% increase in the odds of maternal morbidity, on average, holding all other covariates constant. However, we cannot use these results without accounting for confounders. 
+
+```{r}
+model1 <- glm(Morbidity ~ FatherAge, data = NCHSNatality, family = binomial)
+summary(model1)
+```
+
+Let's fit a logistic model with all variables included. Here, we include maternal characteristics such as demographics (age, race), socioeconomic indicators (education, WIC participation), and characteristics about health (previous preterm birth, pre-pregnancy diabetes, pre-pregnancy hypertension). We also include characteristics about the father such as education and race. We discover that paternal age remains significantly associated with maternal morbidity, (β = -0.0065, p = $3.37 * 10^-10$). Unlike our first model, the coefficient is negative, meaning the effect changed directions. For each additional year of paternal age, the odds of maternal morbidity decrease by approximately 0.6%, on average, holding all other covariates constant. This is a protective effect, unlike what we saw in the base model. 
+
+
+```{r}
+model2 <- glm(Morbidity ~ FatherAge + MaternalAgeGroup + MaternalRace + MaternalEducation + MaternalBMI + MaternalSmoking + MaternalSmoking + PPDiabetes + PPHypertension + PreviousPretermBirth + PaternalEducation + FatherRace + MaternalWIC, data = NCHSNatality, family = binomial)
+summary(model2)
+```
+
+Our variables do not seem to have troubling multicollinearity. 
+
+```{r}
+vif(model2)
+```
+We should also examine if the father's age has a non-linear relationship with morbidity. The linear paternal age coefficient remains negative (β = −0.0342, p < 4.93 * 10^-11), while the quadratic coefficient was positive (β = 0.000392, p < 4.7 * 10^-8), which suggests a U-shaped relationship. Running an ANOVA reveals that the quadratic term significantly improves model fit, and suggests a non-linear relationship between father's age and maternal morbidity. Our results above remain consistent though, as father's age still contains a slight protective effect in this case, despite us looking interpretability due to the inclusion of a quadratic term. 
+
+```{r}
+model3 <- glm(Morbidity ~ FatherAge + I(FatherAge^2) + MaternalAgeGroup + MaternalRace + MaternalEducation + MaternalBMI + MaternalSmoking + MaternalSmoking + PPDiabetes + PPHypertension + PreviousPretermBirth + PaternalEducation + FatherRace + MaternalWIC, data = NCHSNatality, family = binomial)
+summary(model3)
+```
+
+```{r}
+anova(model2, model3)
+```
+
+
+# Limitations
+
+This study faces several limitations. First, the NCHS Natality dataset relies on information recorded on birth certificates, which contains missing data and is subject to reporting errors. We did try to account for all confounders possible, but are limited by personal subject knowledge and the contents of the data set. Also, maternal morbidity is defined using a combination of 5 complications/outcomes, which probably doesn't fully capture the severity or range of maternal health outcomes. Our definition of morbidity is only as supplied by the NCHS website. We also removed all observations where paternal age is not included, which may introduce bias and loss of efficiency. 
+
+# Conclusions
+
+We discover that even after adjusting for maternal and paternal characteristics, paternal age still has a significant association with maternal morbidity. We find that the direction of this association changes after accounting for potential confounders, from a harmful effect to a protective effect. We also find evidence of a nonlinear, U-shaped relationship between paternal age and maternal morbidity. By examining the quadratic term and its implications on the curvature, it shows that the odds of morbidity decrease at younger paternal ages before increasing at older ages. Since our findings directly oppose some existing literature, I would suggest future studies conduct their own analysis to see the true direction, or compare this study to existing studies. I would also hypothesize that this "protective" effect we see is more likely to do with socioeconomic conditions. Although we tried to account for this, at the end of the day, our variables that we used were proxies for income and are not indicative of true socioeconomic status. If I had to speculate, I would argue that older men would have better stability and higher socioeconomic status, resulting in better access to prenatal care, causing this protective effect that we see. 
+
+  
+
+
 
 
 

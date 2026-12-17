@@ -21,18 +21,19 @@ samples across age and socioeconomic statuses.
 
 ## Background
 
-According to Ogugu et al., hypertension (high blood pressure) affects
-almost half of all US adults, but only 20.6% of those affected achieved
-blood pressure control in 2015-2018. We often think of changes in
-weight, diet, and physical activity to address blood pressure, but not
-sleep. Previous literature have found associations between sleep
-duration and blood pressure; the biological mechanisms involved include
-“disturbed autonomic balance, hormonal imbalances, increased adiposity
-and metabolic dysfunction, and disrupted circadian rhythmicity” (Makarem
-et al.). The National Health and Nutrition Examination Survey (NHANES)
-provides a nationally representative sample with standardized blood
-pressure measurements and self-reported sleep habits, allowing us to
-examine this link and its surrounding variables.
+According to Ogugu et al. ([2022](#ref-Ogugu2022)), hypertension (high
+blood pressure) affects almost half of all US adults, but only 20.6% of
+those affected achieved blood pressure control in 2015-2018. We often
+think of changes in weight, diet, and physical activity to address blood
+pressure, but not sleep. Previous literature have found associations
+between sleep duration and blood pressure; the biological mechanisms
+involved include “disturbed autonomic balance, hormonal imbalances,
+increased adiposity and metabolic dysfunction, and disrupted circadian
+rhythmicity” ([Makarem et al. 2019](#ref-Makarem2019)). The National
+Health and Nutrition Examination Survey (NHANES) provides a nationally
+representative sample with standardized blood pressure measurements and
+self-reported sleep habits, allowing us to examine this link and its
+surrounding variables.
 
 ## Data Provenance
 
@@ -546,7 +547,18 @@ cbind(results, "p value" = p_values, "exp" = exp(coef(ordinalmodel)))
     Elevated|Stage 1        1.0548514
     Stage 1|Stage 2         1.5933287
 
-## Conclusion
+## Limitations
+
+This study contains several limitations. First, sleep duration was
+self-reported, which may result in reporting bias. Additionally,
+although our percentage of missing data is low for some variables, we
+may have bias in our estimates because we only used complete cases. One
+of the caveats of turning a continuous variable into a categorical
+variable, like we did with blood pressure, is that we lose information.
+However, the categorical variable captures the non-linear relationship
+more appropriately and allows ease of interpretation.
+
+## Conclusions
 
 In our linear regression models, hours of sleep per night does not seem
 to have a significant association with systolic blood pressure. We did
@@ -558,6 +570,25 @@ categorical ordinal variable, following suggestions from the American
 Heart Association and American College of Cardiology, we discover a
 significant association. Sleep appears to have a protective effect
 against hypertension, while retaining the significance of our other
-covariates. I would encourage further research to approach blood
-pressure as a categorical variable, and even sleep as a categorical
-variable as well.
+covariates.
+
+Future research should further investigate the relationship between
+sleep duration and blood pressure using longitudinal data to navigate
+individual effects. Researchers could also turn sleep hours into
+categorical data and use more flexible models, such as splines and
+generalize additive models, to capture potential non-linear
+associations. Finally, examining differences across demographic and
+socioeconomic groups (as indicated by our significant covariates for
+race and socioeconomic proxies) may provide insight as to how the effect
+of sleep hours varies between population subgroups.
+
+Makarem, Nour, Ari Shechter, Mercedes R. Carnethon, Janet M. Mullington,
+Martica H. Hall, and Marwah Abdalla. 2019. “Sleep Duration and Blood
+Pressure: Recent Advances and Future Directions.” *Current Hypertension
+Reports* 21 (5): 33. <https://doi.org/10.1007/s11906-019-0938-7>.
+
+Ogugu, Everlyne G., Sheryl L. Catz, Janice F. Bell, Christiana Drake,
+Julie T. Bidwell, and James E. Gangwisch. 2022. “The Association Between
+Habitual Sleep Duration and Blood Pressure Control in United States (US)
+Adults with Hypertension.” *Integrated Blood Pressure Control* 15:
+53–66. <https://doi.org/10.2147/IBPC.S359444>.
