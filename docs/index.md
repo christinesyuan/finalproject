@@ -13,7 +13,7 @@ relationship between paternal age and maternal morbidity, with maternal
 morbidity odds decreasing at younger paternal ages and increasing at
 older ages.
 
-![Maternal Age, Paternal Age, Maternal Morbidity](images/nchs1)
+![Maternal Age, Paternal Age, Maternal Morbidity](images/nchs1.png)
 
 Maternal Age, Paternal Age, Maternal Morbidity
 
@@ -29,7 +29,7 @@ higher blood pressure category (OR = 0.954, p = 0.0177), suggesting
 categorical data is favorable both for ease of interpretation and being
 able to capture the non-linear relationship.
 
-![Sleep Duration and Systolic Blood Pressure](images/nhanes1)
+![Sleep Duration and Systolic Blood Pressure](images/nhanes1.png)
 
 Sleep Duration and Systolic Blood Pressure
 
