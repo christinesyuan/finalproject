@@ -10,3 +10,6 @@ National Health and Nutrition Examination Survey (NHANES): [This project](https:
 
 ![Sleep Duration and Systolic Blood Pressure](images/nhanes1)
 
+
+
+AI Use Statement: Generative AI tools were only used for minor coding assistance, such as identifying R functions to help recode variables. All statistical analyses, interpretation of results, conclusions, and building of this website were completed by me.
